@@ -790,7 +790,7 @@
                    if (r.status.includes('Terlambat')) {
                       terlambat++;
                       tglTerlambat.push(r.tanggal);
-                   } else {
+                   } else if (r.tipe === 'Datang') {
                       tepatWaktu++;
                    }
                 }
