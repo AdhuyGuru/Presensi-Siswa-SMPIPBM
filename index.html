@@ -90,26 +90,36 @@
 
         <div class="border-t border-gray-200 pt-6">
           <p class="text-sm text-gray-500 font-bold mb-3">Atau Masukkan NIS Manual:</p>
-          <div class="flex gap-2 max-w-sm mx-auto">
-            <input v-model="inputNisManual" type="number" placeholder="Ketik NIS Siswa..." class="flex-grow p-3 border-2 border-gray-200 rounded-xl bg-gray-50 outline-none focus:border-[#047857] focus:bg-white font-bold text-center transition" @keyup.enter="submitManualNIS">
-            <button @click="submitManualNIS" class="bg-[#047857] text-white px-6 py-3 rounded-xl font-bold hover:bg-green-700 shadow-md transition" title="Kirim NIS">
-              <i class="fa-solid fa-paper-plane"></i>
+          <div class="flex gap-2 max-w-md mx-auto">
+            <input v-model="inputNisManual" @keyup.enter="submitManualNIS" type="text" inputmode="numeric" placeholder="Ketik Nomor Induk Siswa (NIS)..." class="flex-grow p-3 border-2 border-gray-200 rounded-xl bg-gray-50 font-bold text-center focus:outline-none focus:border-[#047857] focus:bg-white transition">
+            <button @click="submitManualNIS" class="bg-[#047857] hover:bg-green-700 text-white px-6 py-3 rounded-xl font-bold shadow-md transition whitespace-nowrap">
+              <i class="fa-solid fa-paper-plane mr-2"></i>Kirim
             </button>
           </div>
         </div>
       </div>
     </div>
 
-    <div v-show="currentTab === 'rekap'" class="max-w-5xl mx-auto">
+    <div v-show="currentTab === 'rekap'" class="max-w-6xl mx-auto">
       <div class="glass-card p-6">
         <h2 class="text-2xl font-bold mb-6">Cari Rekap Kehadiran</h2>
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 mb-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 mb-6">
           <select v-model="filterRekap.kelas" class="p-3 border rounded-xl bg-gray-50 font-medium focus:outline-none focus:ring-2 focus:ring-green-500">
             <option value="ALL">Semua Kelas</option>
             <option v-for="k in listKelas" :key="k" :value="k">{{ k }}</option>
           </select>
+          <select v-model="filterRekap.status" class="p-3 border rounded-xl bg-gray-50 font-medium focus:outline-none focus:ring-2 focus:ring-green-500">
+            <option value="ALL">Semua Status</option>
+            <option value="DATANG_TEPAT">Datang Tepat Waktu</option>
+            <option value="DATANG_TERLAMBAT">Datang Terlambat</option>
+            <option value="PULANG">Pulang</option>
+            <option value="IZIN">Izin</option>
+            <option value="SAKIT">Sakit</option>
+            <option value="ALFA">Alfa / Tanpa Ket</option>
+            <option value="BELUM">Belum Absen</option>
+          </select>
           <input v-model="filterRekap.tanggal" type="date" class="p-3 border rounded-xl bg-gray-50 focus:outline-none focus:ring-2 focus:ring-green-500" title="Filter Tanggal">
-          <input v-model="filterRekap.search" type="text" placeholder="Cari Nama / NIS..." class="md:col-span-2 p-3 border rounded-xl bg-gray-50 focus:outline-none focus:ring-2 focus:ring-green-500" @keyup.enter="loadPublicRecap">
+          <input v-model="filterRekap.search" type="text" placeholder="Cari Nama / NIS..." class="lg:col-span-2 p-3 border rounded-xl bg-gray-50 focus:outline-none focus:ring-2 focus:ring-green-500" @keyup.enter="loadPublicRecap">
           <button @click="loadPublicRecap" class="bg-[#047857] text-white p-3 rounded-xl hover:bg-green-700 font-bold shadow-md transition">
             <i class="fa-solid fa-rotate mr-2"></i>Refresh
           </button>
@@ -183,12 +193,12 @@
                  <input v-model="filterAdmin.tanggal" @change="calculateStats" type="date" class="bg-transparent border-none p-1 font-bold outline-none text-gray-700">
               </div>
             </div>
-
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
               <div class="bg-green-50 p-4 rounded-2xl border border-green-100"><p class="text-sm font-semibold text-green-700 mb-1">Hadir (Datang)</p><p class="text-3xl font-extrabold text-[#047857]">{{ stats.hadir }}</p></div>
               <div @click="showDetailStat('telat')" class="bg-yellow-50 p-4 rounded-2xl border border-yellow-200 cursor-pointer hover:bg-yellow-100 transition shadow-sm group"><p class="text-sm font-semibold text-yellow-700 mb-1 group-hover:text-yellow-800"><i class="fa-solid fa-magnifying-glass mr-1 text-xs"></i> Terlambat</p><p class="text-3xl font-extrabold text-yellow-600">{{ stats.telat }}</p></div>
+              <div @click="showDetailStat('pulang')" class="bg-indigo-50 p-4 rounded-2xl border border-indigo-200 cursor-pointer hover:bg-indigo-100 transition shadow-sm group"><p class="text-sm font-semibold text-indigo-700 mb-1 group-hover:text-indigo-800"><i class="fa-solid fa-magnifying-glass mr-1 text-xs"></i> Pulang</p><p class="text-3xl font-extrabold text-indigo-600">{{ stats.pulang }}</p></div>
               <div @click="showDetailStat('izin')" class="bg-blue-50 p-4 rounded-2xl border border-blue-200 cursor-pointer hover:bg-blue-100 transition shadow-sm group"><p class="text-sm font-semibold text-blue-700 mb-1 group-hover:text-blue-800"><i class="fa-solid fa-magnifying-glass mr-1 text-xs"></i> Sakit / Izin</p><p class="text-3xl font-extrabold text-blue-600">{{ stats.izin }}</p></div>
-              <div class="bg-red-50 p-4 rounded-2xl border border-red-100"><p class="text-sm font-semibold text-red-700 mb-1">Alfa / Belum Absen</p><p class="text-3xl font-extrabold text-red-600">{{ stats.alfa }}</p></div>
+              <div class="bg-red-50 p-4 rounded-2xl border border-red-100 col-span-2 sm:col-span-1"><p class="text-sm font-semibold text-red-700 mb-1">Alfa / Belum Absen</p><p class="text-3xl font-extrabold text-red-600">{{ stats.alfa }}</p></div>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -211,13 +221,23 @@
 
         <div v-show="adminMenu === 'kelola'" class="glass-card p-6 animate-fade-in">
           <div class="flex flex-col xl:flex-row justify-between gap-4 mb-6">
-            <div class="flex flex-wrap gap-3">
+            <div class="flex flex-wrap gap-3 flex-grow">
               <select v-model="filterAdmin.kelas" class="border p-2.5 rounded-lg bg-gray-50 font-bold outline-none focus:ring-2 focus:ring-green-500 w-32 shadow-sm">
                 <option value="ALL">Semua Kelas</option>
                 <option v-for="k in listKelas" :key="k" :value="k">{{ k }}</option>
               </select>
+              <select v-model="filterAdmin.status" class="border p-2.5 rounded-lg bg-gray-50 font-bold outline-none focus:ring-2 focus:ring-green-500 w-48 shadow-sm">
+                <option value="ALL">Semua Status</option>
+                <option value="DATANG_TEPAT">Datang Tepat Waktu</option>
+                <option value="DATANG_TERLAMBAT">Datang Terlambat</option>
+                <option value="PULANG">Pulang</option>
+                <option value="IZIN">Izin</option>
+                <option value="SAKIT">Sakit</option>
+                <option value="ALFA">Alfa / Tanpa Ket</option>
+                <option value="BELUM">Belum Absen</option>
+              </select>
               <input v-model="filterAdmin.tanggalTabel" type="date" class="border p-2.5 rounded-lg bg-gray-50 font-bold outline-none focus:ring-2 focus:ring-green-500 w-40 shadow-sm" title="Filter Tanggal">
-              <input v-model="filterAdmin.search" type="text" placeholder="Cari Nama..." class="border p-2.5 rounded-lg bg-gray-50 font-medium outline-none focus:ring-2 focus:ring-green-500 shadow-sm flex-grow">
+              <input v-model="filterAdmin.search" type="text" placeholder="Cari Nama..." class="border p-2.5 rounded-lg bg-gray-50 font-medium outline-none focus:ring-2 focus:ring-green-500 shadow-sm flex-grow min-w-[160px]">
             </div>
             <div class="flex flex-wrap gap-2">
               <button @click="openManualModal" class="bg-[#047857] text-white px-4 py-2.5 rounded-lg font-bold shadow-md hover:bg-green-700 transition whitespace-nowrap"><i class="fa-solid fa-users-viewfinder mr-2"></i>Input Rombongan</button>
@@ -507,8 +527,8 @@
       const dataSiswa = ref([]); 
       const dataAbsen = ref([]); 
       
-      const filterRekap = reactive({ kelas: 'ALL', search: '', tanggal: new Date().toISOString().substring(0, 10) });
-      const filterAdmin = reactive({ kelas: 'ALL', tanggal: new Date().toISOString().substring(0, 10), tanggalTabel: new Date().toISOString().substring(0, 10), search: '' });
+      const filterRekap = reactive({ kelas: 'ALL', status: 'ALL', search: '', tanggal: new Date().toISOString().substring(0, 10) });
+      const filterAdmin = reactive({ kelas: 'ALL', status: 'ALL', tanggal: new Date().toISOString().substring(0, 10), tanggalTabel: new Date().toISOString().substring(0, 10), search: '' });
       const filterTotal = reactive({ kelas: 'ALL', bulan: '', startDate: '', endDate: '', search: '' });
       
       const adminToken = ref('');
@@ -516,7 +536,7 @@
       const showPwd = ref(false); 
       const adminMenu = ref('resume');
       const config = reactive({ masuk: '', pulang1: '', pulang2: '' });
-      const stats = reactive({ hadir: 0, telat: 0, izin: 0, alfa: 0 });
+      const stats = reactive({ hadir: 0, telat: 0, pulang: 0, izin: 0, alfa: 0 });
       let chartInstance = null;
 
       const modal = reactive({ 
@@ -681,15 +701,41 @@
       };
 
       // --- UNIFIED ROSTER LOGIC ---
-      const generateUnifiedRoster = (kelasFilter, tanggalFilter, searchFilter, absensiMaster, siswaMaster) => {
+      const matchStatusFilter = (item, statusFilter) => {
+        if (!statusFilter || statusFilter === 'ALL') return true;
+        if (statusFilter === 'BELUM') return !item.hasData;
+        if (!item.hasData) return false;
+
+        if (statusFilter === 'DATANG_TEPAT') return item.tipe === 'Datang' && item.ket === 'Hadir' && !item.status.includes('Terlambat');
+        if (statusFilter === 'DATANG_TERLAMBAT') return item.tipe === 'Datang' && item.ket === 'Hadir' && item.status.includes('Terlambat');
+        if (statusFilter === 'PULANG') return item.tipe === 'Pulang';
+        if (statusFilter === 'IZIN') return item.ket === 'Izin';
+        if (statusFilter === 'SAKIT') return item.ket === 'Sakit';
+        if (statusFilter === 'ALFA') return item.ket === 'Alfa';
+        return true;
+      };
+
+      const generateUnifiedRoster = (kelasFilter, statusFilter, tanggalFilter, searchFilter, absensiMaster, siswaMaster) => {
         let result = [];
         let search = searchFilter.toLowerCase();
         
         if (kelasFilter === 'ALL') {
+           if (statusFilter === 'BELUM' && tanggalFilter) {
+              let absenNisSet = new Set(absensiMaster.filter(a => a.tanggal === tanggalFilter).map(a => String(a.nis)));
+              return siswaMaster.filter(s => {
+                 let mSearch = !search || s.nama.toLowerCase().includes(search) || String(s.nis).includes(search);
+                 return !absenNisSet.has(String(s.nis)) && mSearch;
+              }).map(s => ({
+                 id: 'empty_' + s.nis, tanggal: tanggalFilter, jam: '-', nis: s.nis, nama: s.nama,
+                 kelas: s.kelas, tipe: '-', status: '-', ket: '-', hasData: false
+              }));
+           }
+
            return absensiMaster.filter(a => {
               let mTanggal = !tanggalFilter || a.tanggal === tanggalFilter;
               let mSearch = !search || a.nama.toLowerCase().includes(search) || String(a.nis).includes(search);
-              return mTanggal && mSearch;
+              let itemObj = { ...a, hasData: true };
+              return mTanggal && mSearch && matchStatusFilter(itemObj, statusFilter);
            }).map(a => ({ ...a, hasData: true }));
         }
 
@@ -700,12 +746,17 @@
             if (!matchSearch) return;
 
             let records = absensiMaster.filter(a => String(a.nis) === String(siswa.nis) && a.tanggal === tanggalFilter);
-            if (records.length > 0) records.forEach(r => result.push({ ...r, hasData: true }));
-            else {
-                result.push({
+            if (records.length > 0) {
+                records.forEach(r => {
+                   let itemObj = { ...r, hasData: true };
+                   if (matchStatusFilter(itemObj, statusFilter)) result.push(itemObj);
+                });
+            } else {
+                let emptyObj = {
                     id: 'empty_' + siswa.nis, tanggal: tanggalFilter || '-', jam: '-', nis: siswa.nis, nama: siswa.nama,
                     kelas: siswa.kelas, tipe: '-', status: '-', ket: '-', hasData: false
-                });
+                };
+                if (matchStatusFilter(emptyObj, statusFilter)) result.push(emptyObj);
             }
         });
         return result;
@@ -721,7 +772,7 @@
       };
 
       const filteredPublicRecap = computed(() => {
-         return generateUnifiedRoster(filterRekap.kelas, filterRekap.tanggal, filterRekap.search, dataAbsen.value, dataSiswa.value);
+         return generateUnifiedRoster(filterRekap.kelas, filterRekap.status, filterRekap.tanggal, filterRekap.search, dataAbsen.value, dataSiswa.value);
       });
 
       // --- ADMIN PORTAL LOGIC ---
@@ -752,7 +803,7 @@
       };
 
       const filteredAdminRecap = computed(() => {
-        return generateUnifiedRoster(filterAdmin.kelas, filterAdmin.tanggalTabel, filterAdmin.search, dataAbsen.value, dataSiswa.value);
+        return generateUnifiedRoster(filterAdmin.kelas, filterAdmin.status, filterAdmin.tanggalTabel, filterAdmin.search, dataAbsen.value, dataSiswa.value);
       });
 
       // --- REKAP TOTAL LOGIC ---
@@ -823,6 +874,9 @@
          if(type === 'telat') {
             filtered = dataAbsen.value.filter(a => a.tanggal === filterAdmin.tanggal && a.status.includes('Terlambat') && a.tipe === 'Datang');
             title = 'Siswa Terlambat Hari Ini';
+         } else if(type === 'pulang') {
+            filtered = dataAbsen.value.filter(a => a.tanggal === filterAdmin.tanggal && a.tipe === 'Pulang');
+            title = 'Siswa Presensi Pulang Hari Ini';
          } else if(type === 'izin') {
             filtered = dataAbsen.value.filter(a => a.tanggal === filterAdmin.tanggal && (a.ket === 'Sakit' || a.ket === 'Izin'));
             title = 'Siswa Sakit / Izin Hari Ini';
@@ -831,10 +885,21 @@
          if(filtered.length === 0) return Swal.fire('Info', 'Tidak ada data di kategori ini.', 'info');
 
          let htmlList = filtered.map((s, idx) => {
-            let detail = type === 'telat' ? `<i class="fa-regular fa-clock"></i> Datang Jam: ${s.jam}` : `<i class="fa-solid fa-notes-medical"></i> Ket: ${s.ket}`;
+            let detail = '';
+            let badgeClass = '';
+            if (type === 'telat') {
+               detail = `<i class="fa-regular fa-clock"></i> Datang Jam: ${s.jam}`;
+               badgeClass = 'text-yellow-600 border-yellow-200';
+            } else if (type === 'pulang') {
+               detail = `<i class="fa-solid fa-house-chimney"></i> Pulang: ${s.jam} (${s.status})`;
+               badgeClass = 'text-indigo-600 border-indigo-200';
+            } else {
+               detail = `<i class="fa-solid fa-notes-medical"></i> Ket: ${s.ket}`;
+               badgeClass = 'text-blue-600 border-blue-200';
+            }
             return `<li class="p-3 mb-2 bg-gray-50 border border-gray-200 rounded-lg shadow-sm text-left flex justify-between items-center">
                       <div><p class="font-bold text-gray-800 text-sm">${idx + 1}. ${s.nama}</p><p class="text-xs text-gray-500">NIS: ${s.nis} | Kelas: ${s.kelas}</p></div>
-                      <div class="bg-white px-3 py-1 rounded-md border shadow-sm font-bold text-xs ${type==='telat'?'text-yellow-600 border-yellow-200':'text-blue-600 border-blue-200'}">${detail}</div>
+                      <div class="bg-white px-3 py-1 rounded-md border shadow-sm font-bold text-xs ${badgeClass}">${detail}</div>
                     </li>`;
          }).join('');
 
@@ -885,16 +950,19 @@
       };
 
       const calculateStats = () => {
-        stats.hadir = 0; stats.telat = 0; stats.izin = 0; stats.alfa = 0;
+        stats.hadir = 0; stats.telat = 0; stats.pulang = 0; stats.izin = 0; stats.alfa = 0;
         let countedNis = new Set();
+        let countedPulangNis = new Set();
         dataAbsen.value.forEach(d => {
           if(d.tanggal === filterAdmin.tanggal) {
             countedNis.add(String(d.nis));
             if(d.ket === 'Hadir' && d.tipe === 'Datang') { stats.hadir++; if(d.status.includes('Terlambat')) stats.telat++; }
+            if(d.tipe === 'Pulang') { countedPulangNis.add(String(d.nis)); }
             if(d.ket === 'Sakit' || d.ket === 'Izin') stats.izin++;
             if(d.ket === 'Alfa') stats.alfa++;
           }
         });
+        stats.pulang = countedPulangNis.size;
         stats.alfa += (dataSiswa.value.length - countedNis.size); 
         renderChart();
       };
