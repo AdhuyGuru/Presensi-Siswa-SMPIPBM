@@ -147,6 +147,7 @@
                     <span :class="r.status.includes('Terlambat')||r.status.includes('Awal') ? 'text-red-500 font-bold' : 'text-[#047857] font-bold'">{{ r.status }} <span v-if="r.ket !== 'Hadir'" class="text-gray-500 font-normal">({{r.ket}})</span></span>
                     <p class="text-xs text-gray-400 mt-1"><i class="fa-regular fa-clock"></i> {{ r.tanggal }} | {{ r.jam }}</p>
                   </div>
+                  <span v-else-if="filterRekap.status === 'ALFA'" class="text-red-500 italic font-semibold"><i class="fa-solid fa-circle-xmark mr-1"></i>Alfa / Belum ada data kehadiran</span>
                   <span v-else class="text-gray-400 italic font-medium"><i class="fa-solid fa-minus mr-2"></i>Belum ada data kehadiran</span>
                 </td>
               </tr>
@@ -274,6 +275,7 @@
                       <span class="font-bold text-xs" :class="r.tipe==='Datang'?'text-green-600':'text-blue-600'">{{ r.tipe }}</span><br>
                       <span class="font-bold text-xs mt-1" :class="r.status.includes('Terlambat')?'text-red-500':''">{{ r.status }} <span class="text-gray-500 font-normal">({{ r.ket }})</span></span>
                     </div>
+                    <div v-else-if="filterAdmin.status === 'ALFA'" class="text-red-500 italic text-xs font-semibold"><i class="fa-solid fa-circle-xmark mr-1"></i>Alfa / Belum ada data kehadiran</div>
                     <div v-else class="text-gray-400 italic text-xs font-medium"><i class="fa-solid fa-minus mr-2"></i>Belum ada data kehadiran</div>
                   </td>
                   <td class="p-4 text-center">
@@ -506,7 +508,7 @@
 <script>
   // ====================================================================================
   // URL BACKEND GOOGLE APPS SCRIPT ANDA 
-  const API_URL = 'https://script.google.com/macros/s/AKfycbykY5VuuqwqBmMQff_dJEg8lRN0qDYXErdqWe_bVzc1QPDLxUopJP9ZuvJV05_bxl-hKA/exec'; 
+  const API_URL = 'https://script.google.com/macros/s/AKfycbxLoakhPz408nbT_g5E0JM563vVVkXTp2LMGkwPliTrk2a9OC7zb5eZS06HnlbaIobIwQ/exec'; 
   // ====================================================================================
 
   const { createApp, ref, reactive, computed, onMounted, nextTick } = Vue;
@@ -668,11 +670,17 @@
           const res = await callAPI({ action: 'scan', nis: nisData, tipe: tipeAbsen.value, metode: methodDesc });
           if (res.status === 'success') {
             playSound('success');
+            let emailNote = '';
+            if (res.data.emailStatus) {
+              emailNote = res.data.emailStatus.sent
+                ? `<div class="mt-3 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-lg"><i class="fa-solid fa-envelope-circle-check mr-1"></i>Email terkirim ke ${res.data.emailStatus.to}</div>`
+                : `<div class="mt-3 text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg"><i class="fa-solid fa-envelope-open-text mr-1"></i>Info Email: ${res.data.emailStatus.reason}</div>`;
+            }
             Swal.fire({
               icon: res.data.status.includes('Terlambat') ? 'warning' : 'success',
               title: res.data.nama, 
-              html: `Tipe: <b>${res.data.tipe}</b><br>Jam: <b>${res.data.jam}</b><br>Status: <b>${res.data.status}</b>`,
-              timer: 3500, showConfirmButton: false
+              html: `Tipe: <b>${res.data.tipe}</b><br>Jam: <b>${res.data.jam}</b><br>Status: <b>${res.data.status}</b>${emailNote}`,
+              timer: 4000, showConfirmButton: false
             });
             inputNisManual.value = ''; 
           } else {
@@ -704,6 +712,7 @@
       const matchStatusFilter = (item, statusFilter) => {
         if (!statusFilter || statusFilter === 'ALL') return true;
         if (statusFilter === 'BELUM') return !item.hasData;
+        if (statusFilter === 'ALFA') return !item.hasData || item.ket === 'Alfa';
         if (!item.hasData) return false;
 
         if (statusFilter === 'DATANG_TEPAT') return item.tipe === 'Datang' && item.ket === 'Hadir' && !item.status.includes('Terlambat');
@@ -711,24 +720,32 @@
         if (statusFilter === 'PULANG') return item.tipe === 'Pulang';
         if (statusFilter === 'IZIN') return item.ket === 'Izin';
         if (statusFilter === 'SAKIT') return item.ket === 'Sakit';
-        if (statusFilter === 'ALFA') return item.ket === 'Alfa';
         return true;
       };
 
       const generateUnifiedRoster = (kelasFilter, statusFilter, tanggalFilter, searchFilter, absensiMaster, siswaMaster) => {
-        let result = [];
         let search = searchFilter.toLowerCase();
+        const targetDate = tanggalFilter || new Date().toISOString().substring(0, 10);
         
         if (kelasFilter === 'ALL') {
-           if (statusFilter === 'BELUM' && tanggalFilter) {
-              let absenNisSet = new Set(absensiMaster.filter(a => a.tanggal === tanggalFilter).map(a => String(a.nis)));
-              return siswaMaster.filter(s => {
+           if ((statusFilter === 'BELUM' || statusFilter === 'ALFA')) {
+              let absenNisSet = new Set(absensiMaster.filter(a => a.tanggal === targetDate).map(a => String(a.nis).trim()));
+              let explicitAlfa = statusFilter === 'ALFA'
+                ? absensiMaster.filter(a => {
+                    let mSearch = !search || a.nama.toLowerCase().includes(search) || String(a.nis).includes(search);
+                    return a.tanggal === targetDate && a.ket === 'Alfa' && mSearch;
+                  }).map(a => ({ ...a, hasData: true }))
+                : [];
+
+              let absentStudents = siswaMaster.filter(s => {
                  let mSearch = !search || s.nama.toLowerCase().includes(search) || String(s.nis).includes(search);
-                 return !absenNisSet.has(String(s.nis)) && mSearch;
+                 return !absenNisSet.has(String(s.nis).trim()) && mSearch;
               }).map(s => ({
-                 id: 'empty_' + s.nis, tanggal: tanggalFilter, jam: '-', nis: s.nis, nama: s.nama,
-                 kelas: s.kelas, tipe: '-', status: '-', ket: '-', hasData: false
+                 id: 'empty_' + s.nis, tanggal: targetDate, jam: '-', nis: s.nis, nama: s.nama,
+                 kelas: s.kelas, tipe: '-', status: statusFilter === 'ALFA' ? 'Alfa / Belum Absen' : '-', ket: statusFilter === 'ALFA' ? 'Alfa' : '-', hasData: false
               }));
+
+              return [...explicitAlfa, ...absentStudents];
            }
 
            return absensiMaster.filter(a => {
@@ -739,13 +756,15 @@
            }).map(a => ({ ...a, hasData: true }));
         }
 
+        let result = [];
         let rosterKelas = siswaMaster.filter(s => s.kelas === kelasFilter);
+        const dateToCheck = (statusFilter === 'BELUM' || statusFilter === 'ALFA') ? targetDate : tanggalFilter;
         
         rosterKelas.forEach(siswa => {
             let matchSearch = !search || siswa.nama.toLowerCase().includes(search) || String(siswa.nis).includes(search);
             if (!matchSearch) return;
 
-            let records = absensiMaster.filter(a => String(a.nis) === String(siswa.nis) && a.tanggal === tanggalFilter);
+            let records = absensiMaster.filter(a => String(a.nis).trim() === String(siswa.nis).trim() && a.tanggal === dateToCheck);
             if (records.length > 0) {
                 records.forEach(r => {
                    let itemObj = { ...r, hasData: true };
@@ -753,8 +772,8 @@
                 });
             } else {
                 let emptyObj = {
-                    id: 'empty_' + siswa.nis, tanggal: tanggalFilter || '-', jam: '-', nis: siswa.nis, nama: siswa.nama,
-                    kelas: siswa.kelas, tipe: '-', status: '-', ket: '-', hasData: false
+                    id: 'empty_' + siswa.nis, tanggal: dateToCheck || '-', jam: '-', nis: siswa.nis, nama: siswa.nama,
+                    kelas: siswa.kelas, tipe: '-', status: statusFilter === 'ALFA' ? 'Alfa / Belum Absen' : '-', ket: statusFilter === 'ALFA' ? 'Alfa' : '-', hasData: false
                 };
                 if (matchStatusFilter(emptyObj, statusFilter)) result.push(emptyObj);
             }
